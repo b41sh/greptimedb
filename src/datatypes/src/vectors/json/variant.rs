@@ -271,7 +271,10 @@ mod tests {
         assert_eq!(values, variant_to_json_values(&array)?);
 
         let variants = [Some(JsonVariant::Variant(
-            jsonb::parse_value(br#"{"nested": true}"#).unwrap().to_vec(),
+            jsonb::parse_value(br#"{"nested": true}"#)
+                .unwrap()
+                .to_vec()
+                .unwrap(),
         ))];
         let array = json_variants_to_variant(&variants)?;
         assert_eq!(

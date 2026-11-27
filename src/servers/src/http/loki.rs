@@ -463,7 +463,7 @@ fn vrl_metadata_to_jsonb(structured_metadata: Option<VrlValue>) -> Vec<u8> {
         })
         .unwrap_or_default();
 
-    Value::Object(structured_metadata).to_vec()
+    encode_structured_metadata(structured_metadata)
 }
 
 fn label_pair_metadata_to_jsonb(structured_metadata: Option<Vec<LabelPairAdapter>>) -> Vec<u8> {
@@ -474,7 +474,18 @@ fn label_pair_metadata_to_jsonb(structured_metadata: Option<Vec<LabelPairAdapter
         .map(|metadata| (metadata.name, Value::String(metadata.value.into())))
         .collect::<BTreeMap<String, Value>>();
 
-    Value::Object(structured_metadata).to_vec()
+    encode_structured_metadata(structured_metadata)
+}
+
+/// Encodes structured metadata, an object of strings, as JSONB.
+///
+/// Encoding fails only for values nested over 512 levels or larger than
+/// 256 MiB. The object has one level, and the HTTP body limit (64 MiB by
+/// default) keeps it below that size.
+fn encode_structured_metadata(metadata: BTreeMap<String, Value>) -> Vec<u8> {
+    Value::Object(metadata)
+        .to_vec()
+        .expect("structured metadata fits JSONB limits")
 }
 
 fn new_loki_pipeline_map(ts: i64, line: String) -> LokiPipelineMap {

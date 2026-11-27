@@ -739,6 +739,7 @@ mod test {
                 jsonb::parse_value(r#"{"a":"b"}"#.as_bytes())
                     .unwrap()
                     .to_vec()
+                    .unwrap()
                     .as_slice()
             )),
             v
@@ -759,6 +760,7 @@ mod test {
                     jsonb::parse_value(r#"{"a": "b"}"#.as_bytes())
                         .unwrap()
                         .to_vec()
+                        .unwrap()
                 );
             }
             _ => {

@@ -259,7 +259,7 @@ mod tests {
             .iter()
             .map(|s| {
                 let value = jsonb::parse_value(s.as_bytes()).unwrap();
-                value.to_vec()
+                value.to_vec().unwrap()
             })
             .collect::<Vec<_>>();
 

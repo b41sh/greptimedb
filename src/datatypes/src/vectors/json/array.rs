@@ -400,8 +400,9 @@ mod test {
 
         let nested = jsonb::parse_value(br#"{"nested":[1,null,"x"]}"#)
             .unwrap()
-            .to_vec();
-        let null = jsonb::parse_value(b"null").unwrap().to_vec();
+            .to_vec()
+            .unwrap();
+        let null = jsonb::parse_value(b"null").unwrap().to_vec().unwrap();
         let binaries: ArrayRef =
             Arc::new(BinaryArray::from(vec![nested.as_slice(), null.as_slice()]));
         assert_eq!(
@@ -451,7 +452,7 @@ mod test {
 
     #[test]
     fn test_cast_variant_to_utf8_view_preserves_json_null() -> Result<()> {
-        let encode = |json: &[u8]| jsonb::parse_value(json).unwrap().to_vec();
+        let encode = |json: &[u8]| jsonb::parse_value(json).unwrap().to_vec().unwrap();
         let json_null = encode(b"null");
         let object = encode(br#"{"value":1}"#);
         let string = encode(br#""text""#);
@@ -494,7 +495,7 @@ mod test {
 
     #[test]
     fn test_align_variant_to_struct() -> Result<()> {
-        let encode = |json: &[u8]| jsonb::parse_value(json).unwrap().to_vec();
+        let encode = |json: &[u8]| jsonb::parse_value(json).unwrap().to_vec().unwrap();
         let object =
             encode(br#"{"nested":{"flag":true,"items":[1,2],"raw":{"x":1},"text":42,"value":42}}"#);
         let scalar = encode(b"1");
@@ -539,7 +540,8 @@ mod test {
     fn test_align_nested_variant_to_struct() -> Result<()> {
         let object = jsonb::parse_value(br#"{"flag":true,"value":42}"#)
             .unwrap()
-            .to_vec();
+            .to_vec()
+            .unwrap();
         let variants: ArrayRef = Arc::new(BinaryArray::from(vec![Some(object.as_slice()), None]));
         let input: ArrayRef = Arc::new(StructArray::from(vec![(
             Arc::new(Field::new("nested", DataType::Binary, true)),

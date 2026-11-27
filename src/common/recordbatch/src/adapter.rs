@@ -1068,7 +1068,11 @@ fn convert_map_to_json_binary(
                             )));
                         }
                     };
-                    match jsonb::parse_value_standard_mode(json_string.as_bytes()) {
+                    match jsonb::ParseOptions::new()
+                        .standard_mode(true)
+                        .reject_out_of_range_numbers(true)
+                        .parse_owned_jsonb(json_string.as_bytes())
+                    {
                         Ok(jsonb_value) => jsonb_value.to_vec(),
                         Err(e) => {
                             return Err(ArrowError::CastError(format!(

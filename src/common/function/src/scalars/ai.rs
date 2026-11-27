@@ -405,9 +405,10 @@ impl AiQuestion for Score {
                 jsonb::Value::Array(probabilities.into_iter().map(jsonb::Value::from).collect()),
             ),
         ]);
-        Ok(ScalarValue::BinaryView(Some(
-            jsonb::Value::Object(object).to_vec(),
-        )))
+        let bytes = jsonb::Value::Object(object)
+            .to_vec()
+            .map_err(|e| exec_datafusion_err!("failed to encode JSONB: {e}"))?;
+        Ok(ScalarValue::BinaryView(Some(bytes)))
     }
 }
 

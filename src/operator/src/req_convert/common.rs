@@ -39,7 +39,10 @@ use crate::error::{
 /// Encodes a string value as JSONB binary data if the value is of `StringValue` type.
 fn encode_string_to_jsonb_binary(value_data: ValueData) -> Result<ValueData> {
     if let ValueData::StringValue(json) = &value_data {
-        let binary = jsonb::parse_value_standard_mode(json.as_bytes())
+        let binary = jsonb::ParseOptions::new()
+            .standard_mode(true)
+            .reject_out_of_range_numbers(true)
+            .parse_owned_jsonb(json.as_bytes())
             .map_err(|_| InvalidJsonFormatSnafu { json }.build())
             .map(|jsonb| jsonb.to_vec())?;
         Ok(ValueData::BinaryValue(binary))
@@ -422,7 +425,12 @@ mod tests {
         ] {
             for value in [Some(ValueData::StringValue(r#"{"key":1}"#.into())), None] {
                 let expected = value.as_ref().map(|_| {
-                    ValueData::BinaryValue(jsonb::parse_value(br#"{"key":1}"#).unwrap().to_vec())
+                    ValueData::BinaryValue(
+                        jsonb::parse_value(br#"{"key":1}"#)
+                            .unwrap()
+                            .to_vec()
+                            .unwrap(),
+                    )
                 });
                 let mut rows = Some(Rows {
                     schema: vec![ColumnSchema {

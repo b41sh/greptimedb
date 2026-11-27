@@ -572,7 +572,9 @@ impl TryFrom<JsonValue> for serde_json::Value {
 pub(crate) fn encode_json_variant(value: JsonVariant) -> Result<Vec<u8>> {
     match value {
         JsonVariant::Variant(bytes) => Ok(bytes),
-        value => jsonb::Value::try_from(value).map(|value| value.to_vec()),
+        value => jsonb::Value::try_from(value)?
+            .to_vec()
+            .map_err(|error| InvalidJsonbSnafu { error }.build()),
     }
 }
 
@@ -582,8 +584,10 @@ pub(crate) fn decode_json_variant(
     jsonb::from_slice(bytes).map(Into::into)
 }
 
-pub(crate) fn encode_serde_json_as_jsonb(value: serde_json::Value) -> Vec<u8> {
-    jsonb::Value::from(value).to_vec()
+pub(crate) fn encode_serde_json_as_jsonb(value: serde_json::Value) -> Result<Vec<u8>> {
+    jsonb::Value::from(value)
+        .to_vec()
+        .map_err(|error| InvalidJsonbSnafu { error }.build())
 }
 
 impl TryFrom<JsonVariant> for jsonb::Value<'static> {

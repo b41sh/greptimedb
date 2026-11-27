@@ -403,13 +403,13 @@ pub fn jsonb_to_string(val: &[u8]) -> Result<String> {
     match serde_json::to_string(&jsonb::RawJsonb::new(val)) {
         Ok(s) => Ok(s),
         Err(jsonb_err) => {
-            let value = jsonb::parse_value(val).map_err(|text_err| {
+            let value = jsonb::parse_owned_jsonb(val).map_err(|text_err| {
                 InvalidJsonSnafu {
                     value: format!("neither jsonb ({jsonb_err}) nor JSON text ({text_err})"),
                 }
                 .build()
             })?;
-            serde_json::to_string(&jsonb::RawJsonb::new(&value.to_vec())).map_err(|e| {
+            serde_json::to_string(&value.as_raw()).map_err(|e| {
                 InvalidJsonSnafu {
                     value: e.to_string(),
                 }
@@ -426,9 +426,15 @@ pub fn jsonb_to_serde_json(val: &[u8]) -> Result<serde_json::Value> {
         .map_err(|error| InvalidJsonbSnafu { error }.build())
 }
 
-/// Parses a string to a json type value
+/// Parses a string to a json type value.
+///
+/// Integers outside the `i64`/`u64` range and numbers beyond the `f64` range
+/// are rejected instead of being rounded.
 pub fn parse_string_to_jsonb(s: &str) -> Result<Vec<u8>> {
-    jsonb::parse_value_standard_mode(s.as_bytes())
+    jsonb::ParseOptions::new()
+        .standard_mode(true)
+        .reject_out_of_range_numbers(true)
+        .parse_owned_jsonb(s.as_bytes())
         .map_err(|_| InvalidJsonSnafu { value: s }.build())
         .map(|json| json.to_vec())
 }
@@ -463,7 +469,7 @@ mod tests {
         let expected = serde_json::json!({"": 9, "a\"b": {"a\\b": "\u{1f600}\n"}});
         let input = expected.to_string();
         let value = jsonb::parse_value(input.as_bytes()).map_err(|e| e.to_string())?;
-        assert_eq!(jsonb_to_serde_json(&value.to_vec())?, expected);
+        assert_eq!(jsonb_to_serde_json(&value.to_vec()?)?, expected);
         Ok(())
     }
 
@@ -492,7 +498,7 @@ mod tests {
         });
         let input = expected.to_string();
         let value = jsonb::parse_value(input.as_bytes()).map_err(|e| e.to_string())?;
-        let text = jsonb_to_string(&value.to_vec())?;
+        let text = jsonb_to_string(&value.to_vec()?)?;
         assert_eq!(serde_json::from_str::<serde_json::Value>(&text)?, expected);
         assert!(text.contains(r#""a\"b":"#), "{text}");
         Ok(())
@@ -586,7 +592,7 @@ mod tests {
     fn test_jsonb_to_string_keeps_compact_format() -> Result<()> {
         let value = jsonb::parse_value(br#"{"b": [1, 2.5, "x"], "a": {"c": false}}"#).unwrap();
         assert_eq!(
-            jsonb_to_string(&value.to_vec())?,
+            jsonb_to_string(&value.to_vec().unwrap())?,
             r#"{"a":{"c":false},"b":[1,2.5,"x"]}"#
         );
         Ok(())

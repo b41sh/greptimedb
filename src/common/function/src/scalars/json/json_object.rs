@@ -163,7 +163,9 @@ impl Function for JsonObjectFunction {
                 );
             }
             buf.clear();
-            jsonb::Value::Object(object).write_to_vec(&mut buf);
+            jsonb::Value::Object(object)
+                .write_to_vec(&mut buf)
+                .map_err(|e| DataFusionError::Execution(format!("failed to encode JSONB: {e}")))?;
             builder.append_value(&buf);
         }
         Ok(ColumnarValue::Array(Arc::new(builder.finish())))

@@ -529,7 +529,10 @@ pub(crate) fn coerce_json_value_to_type(value: Json, to_type: &ConcreteDataType)
     }
 
     if matches!(to_type, ConcreteDataType::Binary(_)) {
-        return Value::Binary(encode_serde_json_as_jsonb(value).into());
+        return match encode_serde_json_as_jsonb(value) {
+            Ok(bytes) => Value::Binary(bytes.into()),
+            Err(_) => Value::Null,
+        };
     }
 
     if let Some(struct_type) = to_type.as_struct() {
@@ -634,7 +637,7 @@ fn encode_json_value_with_context(
         && matches!(&json, Json::Object(_) | Json::Array(_))
     {
         return Ok(JsonValue::new(JsonVariant::Variant(
-            encode_serde_json_as_jsonb(json),
+            encode_serde_json_as_jsonb(json)?,
         )));
     }
 

@@ -150,7 +150,14 @@ mod tests {
 
         let jsonbs = json_strings
             .into_iter()
-            .map(|s| s.map(|json| jsonb::parse_value(json.as_bytes()).unwrap().to_vec()))
+            .map(|s| {
+                s.map(|json| {
+                    jsonb::parse_value(json.as_bytes())
+                        .unwrap()
+                        .to_vec()
+                        .unwrap()
+                })
+            })
             .collect::<Vec<_>>();
 
         let args = ScalarFunctionArgs {

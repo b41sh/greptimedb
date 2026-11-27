@@ -642,7 +642,9 @@ transform:
 
     assert_eq!(
         BinaryValue(
-            jsonb::Value::Array(vec![jsonb::Value::from(1), jsonb::Value::from(4),]).to_vec()
+            jsonb::Value::Array(vec![jsonb::Value::from(1), jsonb::Value::from(4),])
+                .to_vec()
+                .unwrap()
         ),
         complex_target1
     );

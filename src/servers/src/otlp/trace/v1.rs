@@ -566,7 +566,7 @@ fn write_attributes_with_schema(
             row,
             row_index,
             batch_schema.as_deref_mut(),
-        );
+        )?;
     }
 
     Ok(())
@@ -596,7 +596,7 @@ fn write_shared_attributes_with_schema(
             row,
             row_index,
             batch_schema.as_deref_mut(),
-        );
+        )?;
     }
 
     Ok(())
@@ -611,7 +611,7 @@ fn write_attribute_with_schema(
     row: &mut Vec<Value>,
     row_index: usize,
     batch_schema: Option<&mut TraceBatchSchema>,
-) {
+) -> Result<()> {
     let key = format!("{}.{}", prefix, key_suffix);
     match value {
         Some(OtlpValue::StringValue(v)) => {
@@ -668,9 +668,9 @@ fn write_attribute_with_schema(
             }
             writer.write_column_unchecked(
                 row_writer::build_json_column_schema(key),
-                Some(ValueData::BinaryValue(
-                    any_value_to_jsonb(OtlpValue::ArrayValue(v)).to_vec(),
-                )),
+                Some(ValueData::BinaryValue(row_writer::encode_jsonb(
+                    &any_value_to_jsonb(OtlpValue::ArrayValue(v)),
+                )?)),
                 row,
             );
         }
@@ -680,9 +680,9 @@ fn write_attribute_with_schema(
             }
             writer.write_column_unchecked(
                 row_writer::build_json_column_schema(key),
-                Some(ValueData::BinaryValue(
-                    any_value_to_jsonb(OtlpValue::KvlistValue(v)).to_vec(),
-                )),
+                Some(ValueData::BinaryValue(row_writer::encode_jsonb(
+                    &any_value_to_jsonb(OtlpValue::KvlistValue(v)),
+                )?)),
                 row,
             );
         }
@@ -705,6 +705,7 @@ fn write_attribute_with_schema(
         Some(OtlpValue::StringValueStrindex(_)) => {}
         None => {}
     }
+    Ok(())
 }
 
 #[cfg(test)]

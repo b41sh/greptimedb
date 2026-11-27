@@ -67,7 +67,10 @@ impl Function for ParseJsonFunction {
             let s = json_strings.is_valid(i).then(|| json_strings.value(i));
             let result = s
                 .map(|s| {
-                    jsonb::parse_value_standard_mode(s.as_bytes())
+                    jsonb::ParseOptions::new()
+                        .standard_mode(true)
+                        .reject_out_of_range_numbers(true)
+                        .parse_owned_jsonb(s.as_bytes())
                         .map(|x| x.to_vec())
                         .map_err(|e| DataFusionError::Execution(format!("cannot parse '{s}': {e}")))
                 })
@@ -114,7 +117,7 @@ mod tests {
             .iter()
             .map(|s| {
                 let value = jsonb::parse_value(s.as_bytes()).unwrap();
-                value.to_vec()
+                value.to_vec().unwrap()
             })
             .collect::<Vec<_>>();
 

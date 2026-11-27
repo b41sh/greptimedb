@@ -37,7 +37,7 @@ use crate::error::{
 };
 use crate::etl::transform::index::Index;
 use crate::etl::transform::transformer::greptime::{
-    vrl_value_to_jsonb_value, vrl_value_to_serde_json,
+    vrl_value_to_jsonb_bytes, vrl_value_to_serde_json,
 };
 use crate::etl::transform::{OnFailure, Transform, TransformIndexOptions};
 
@@ -536,10 +536,7 @@ fn coerce_json_value(
     json_settings: Option<&JsonSettings>,
 ) -> Result<Option<ValueData>> {
     let value = match transform.type_ {
-        ColumnDataType::Binary => {
-            let data: jsonb::Value = vrl_value_to_jsonb_value(v);
-            ValueData::BinaryValue(data.to_vec())
-        }
+        ColumnDataType::Binary => ValueData::BinaryValue(vrl_value_to_jsonb_bytes(v)?),
         ColumnDataType::Json => {
             let json = vrl_value_to_serde_json(v);
             let encoded = if let Some(settings) = json_settings.or(transform.json_settings.as_ref())

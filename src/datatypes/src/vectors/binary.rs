@@ -58,7 +58,11 @@ impl BinaryVector {
         for binary in self.iter_data() {
             let jsonb = if let Some(binary) = binary {
                 match jsonb::from_slice(binary) {
-                    Ok(jsonb) => Some(jsonb.to_vec()),
+                    Ok(jsonb) => Some(
+                        jsonb
+                            .to_vec()
+                            .map_err(|error| error::InvalidJsonbSnafu { error }.build())?,
+                    ),
                     Err(_) => {
                         let s = String::from_utf8_lossy(binary);
                         return error::InvalidJsonSnafu {
@@ -666,7 +670,7 @@ mod tests {
             .unwrap();
         let jsonbs = json_strings
             .iter()
-            .map(|v| jsonb::parse_value(v).unwrap().to_vec())
+            .map(|v| jsonb::parse_value(v).unwrap().to_vec().unwrap())
             .collect::<Vec<_>>();
         for i in 0..3 {
             assert_eq!(
@@ -703,7 +707,8 @@ mod tests {
         // corrupted jsonb
         let jsonb = jsonb::parse_value("{\"hello\": \"world\"}".as_bytes())
             .unwrap()
-            .to_vec();
+            .to_vec()
+            .unwrap();
         let corrupted_jsonb = jsonb[0..jsonb.len() - 1].to_vec();
         let error = BinaryVector::from(vec![corrupted_jsonb])
             .convert_binary_to_json()

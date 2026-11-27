@@ -556,7 +556,10 @@ mod tests {
         let jsons = cases
             .iter()
             .map(|(input, _)| {
-                jsonb::parse_value_standard_mode(input.as_bytes())
+                jsonb::ParseOptions::new()
+                    .standard_mode(true)
+                    .reject_out_of_range_numbers(true)
+                    .parse_owned_jsonb(input.as_bytes())
                     .map(|value| value.to_vec())
                     .map_err(|e| exec_datafusion_err!("{e}"))
             })
@@ -864,7 +867,7 @@ mod tests {
             .iter()
             .map(|s| {
                 let value = jsonb::parse_value(s.as_bytes()).unwrap();
-                Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef
+                Arc::new(BinaryArray::from_iter_values([value.to_vec().unwrap()])) as ArrayRef
             })
             .collect::<Vec<_>>();
         let json_struct_arrays =
@@ -933,7 +936,7 @@ mod tests {
             .iter()
             .map(|s| {
                 let value = jsonb::parse_value(s.as_bytes()).unwrap();
-                Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef
+                Arc::new(BinaryArray::from_iter_values([value.to_vec().unwrap()])) as ArrayRef
             })
             .collect::<Vec<_>>();
         let json_struct_arrays =
@@ -1011,7 +1014,10 @@ mod tests {
         let mut jsons = json_strings
             .iter()
             .map(|s| {
-                let value = jsonb::parse_value_standard_mode(s.as_bytes())
+                let value = jsonb::ParseOptions::new()
+                    .standard_mode(true)
+                    .reject_out_of_range_numbers(true)
+                    .parse_owned_jsonb(s.as_bytes())
                     .map_err(|e| exec_datafusion_err!("{e}"))?;
                 Ok(Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef)
             })
@@ -1106,7 +1112,7 @@ mod tests {
             .iter()
             .map(|s| {
                 let value = jsonb::parse_value(s.as_bytes()).unwrap();
-                Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef
+                Arc::new(BinaryArray::from_iter_values([value.to_vec().unwrap()])) as ArrayRef
             })
             .collect::<Vec<_>>();
         let json_struct_arrays =
@@ -1242,7 +1248,7 @@ mod tests {
             .iter()
             .map(|s| {
                 let value = jsonb::parse_value(s.as_bytes()).unwrap();
-                Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef
+                Arc::new(BinaryArray::from_iter_values([value.to_vec().unwrap()])) as ArrayRef
             })
             .collect::<Vec<_>>();
         let json_struct_arrays =
@@ -1291,7 +1297,7 @@ mod tests {
         for (i, (path, expect)) in paths.iter().zip(expects.iter()).enumerate() {
             let json = if i < json_strings.len() {
                 let value = jsonb::parse_value(json_strings[i].as_bytes()).unwrap();
-                Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef
+                Arc::new(BinaryArray::from_iter_values([value.to_vec().unwrap()])) as ArrayRef
             } else {
                 test_json_struct()
             };
@@ -1329,7 +1335,7 @@ mod tests {
         for (i, (path, expect)) in paths.iter().zip(expects.iter()).enumerate() {
             let json = if i < json_strings.len() {
                 let value = jsonb::parse_value(json_strings[i].as_bytes()).unwrap();
-                Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef
+                Arc::new(BinaryArray::from_iter_values([value.to_vec().unwrap()])) as ArrayRef
             } else {
                 test_json_struct()
             };
@@ -1367,7 +1373,7 @@ mod tests {
         for (i, (path, expect)) in paths.iter().zip(expects.iter()).enumerate() {
             let json = if i < json_strings.len() {
                 let value = jsonb::parse_value(json_strings[i].as_bytes()).unwrap();
-                Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef
+                Arc::new(BinaryArray::from_iter_values([value.to_vec().unwrap()])) as ArrayRef
             } else {
                 test_json_struct()
             };
@@ -1444,7 +1450,7 @@ mod tests {
         for key in ["a.b", "a\"b", "a\\b"] {
             let input = json!({key: 42}).to_string();
             let value = jsonb::parse_value(input.as_bytes()).map_err(|e| e.to_string())?;
-            let json = Arc::new(BinaryArray::from_iter_values([value.to_vec()])) as ArrayRef;
+            let json = Arc::new(BinaryArray::from_iter_values([value.to_vec()?])) as ArrayRef;
             let args = ScalarFunctionArgs {
                 args: vec![
                     ColumnarValue::Array(json.clone()),

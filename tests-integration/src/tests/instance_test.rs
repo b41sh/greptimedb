@@ -4282,7 +4282,7 @@ async fn test_copy_parquet_map_to_json(instance: Arc<dyn MockInstance>) {
         .iter()
         .map(|json_str| {
             let jsonb_value = jsonb::parse_value(json_str.as_bytes()).unwrap();
-            hex::encode(jsonb_value.to_vec())
+            hex::encode(jsonb_value.to_vec().unwrap())
         })
         .collect();
 

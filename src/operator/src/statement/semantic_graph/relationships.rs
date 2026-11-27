@@ -1691,7 +1691,8 @@ mod tests {
         ]));
         let attrs = jsonb::parse_value(br#"{"connection_type":"virtual_node"}"#)
             .unwrap()
-            .to_vec();
+            .to_vec()
+            .unwrap();
         let no_ts = || Arc::new(TimestampMillisecondArray::from(vec![None::<i64>; 9])) as ArrayRef;
         let batch = RecordBatch::try_new(
             schema.clone(),

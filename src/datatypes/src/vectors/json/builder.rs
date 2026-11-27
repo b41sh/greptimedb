@@ -945,7 +945,12 @@ mod tests {
         }
 
         fn jsonb_bytes(json: &str) -> Bytes {
-            Bytes::from(jsonb::parse_value(json.as_bytes()).unwrap().to_vec())
+            Bytes::from(
+                jsonb::parse_value(json.as_bytes())
+                    .unwrap()
+                    .to_vec()
+                    .unwrap(),
+            )
         }
 
         // Object inputs should merge into a superset schema, preserve null rows,

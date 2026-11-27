@@ -2702,7 +2702,8 @@ pub(crate) mod tests {
 
         let jsonb_value = jsonb::parse_value(r#"{"key": "value"}"#.as_bytes())
             .unwrap()
-            .to_vec();
+            .to_vec()
+            .unwrap();
         assert_eq!(
             ValueRef::Binary(jsonb_value.clone().as_slice()),
             Value::Binary(jsonb_value.into()).as_value_ref()
@@ -2941,7 +2942,8 @@ pub(crate) mod tests {
 
         let jsonb_value = jsonb::parse_value(r#"{"key": "value"}"#.as_bytes())
             .unwrap()
-            .to_vec();
+            .to_vec()
+            .unwrap();
         assert_eq!(
             ScalarValue::Binary(Some(jsonb_value.clone())),
             Value::Binary(jsonb_value.into())

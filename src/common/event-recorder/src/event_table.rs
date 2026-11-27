@@ -303,10 +303,20 @@ where
 
 /// Builds a nullable API JSONB value.
 pub fn nullable_json(value: Option<&serde_json::Value>) -> Value {
-    nullable_value(value.map(|value| ValueData::BinaryValue(jsonb::Value::from(value).to_vec())))
+    nullable_value(value.map(|value| ValueData::BinaryValue(encode_jsonb(value))))
 }
 
 /// Builds a JSONB API value.
 pub fn jsonb_value(value: &serde_json::Value) -> Value {
-    ValueData::BinaryValue(jsonb::Value::from(value).to_vec()).into()
+    ValueData::BinaryValue(encode_jsonb(value)).into()
+}
+
+/// Encodes an event field as JSONB.
+///
+/// Encoding fails only for values nested over 512 levels or larger than
+/// 256 MiB, which event fields never are.
+fn encode_jsonb(value: &serde_json::Value) -> Vec<u8> {
+    jsonb::Value::from(value)
+        .to_vec()
+        .expect("event fields fit JSONB limits")
 }

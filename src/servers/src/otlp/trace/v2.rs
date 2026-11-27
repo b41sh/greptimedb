@@ -221,15 +221,15 @@ fn write_span_to_row(
         ),
         (
             columns.span_events,
-            Some(ValueData::BinaryValue(
-                jsonb::Value::from(span.span_events.clone()).to_vec(),
-            )),
+            Some(ValueData::BinaryValue(row_writer::encode_jsonb(
+                &jsonb::Value::from(span.span_events.clone()),
+            )?)),
         ),
         (
             columns.span_links,
-            Some(ValueData::BinaryValue(
-                jsonb::Value::from(span.span_links.clone()).to_vec(),
-            )),
+            Some(ValueData::BinaryValue(row_writer::encode_jsonb(
+                &jsonb::Value::from(span.span_links.clone()),
+            )?)),
         ),
     ] {
         row[index].value_data = value;

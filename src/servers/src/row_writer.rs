@@ -40,8 +40,8 @@ use serde::Serialize;
 use snafu::{OptionExt, ResultExt, ensure};
 
 use crate::error::{
-    ConvertScalarValueSnafu, IncompatibleSchemaSnafu, InternalSnafu, Result, RowWriterSnafu,
-    TimePrecisionSnafu, TimestampOverflowSnafu, ToJsonSnafu,
+    ConvertScalarValueSnafu, IncompatibleSchemaSnafu, InternalSnafu, InvalidParameterSnafu, Result,
+    RowWriterSnafu, TimePrecisionSnafu, TimestampOverflowSnafu, ToJsonSnafu,
 };
 
 /// The intermediate data structure for building the write request.
@@ -342,6 +342,17 @@ pub(crate) fn build_json_column_schema(name: impl ToString) -> ColumnSchema {
     }
 }
 
+/// Encodes a value as JSONB. Fails only for values nested over 512 levels or
+/// larger than 256 MiB.
+pub fn encode_jsonb(value: &jsonb::Value) -> Result<Vec<u8>> {
+    value.to_vec().map_err(|e| {
+        InvalidParameterSnafu {
+            reason: format!("failed to encode value as JSONB: {e}"),
+        }
+        .build()
+    })
+}
+
 pub fn write_json(
     table_data: &mut TableData,
     name: impl ToString,
@@ -352,7 +363,7 @@ pub fn write_json(
         table_data,
         std::iter::once((
             build_json_column_schema(name),
-            Some(ValueData::BinaryValue(value.to_vec())),
+            Some(ValueData::BinaryValue(encode_jsonb(&value)?)),
         )),
         one_row,
     )

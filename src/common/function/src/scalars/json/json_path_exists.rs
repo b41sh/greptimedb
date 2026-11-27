@@ -146,7 +146,7 @@ mod tests {
             .iter()
             .map(|s| {
                 let value = jsonb::parse_value(s.as_bytes()).unwrap();
-                value.to_vec()
+                value.to_vec().unwrap()
             })
             .collect::<Vec<_>>();
 
@@ -174,7 +174,10 @@ mod tests {
         }
 
         // Test for path error.
-        let json_bytes = jsonb::parse_value("{}".as_bytes()).unwrap().to_vec();
+        let json_bytes = jsonb::parse_value("{}".as_bytes())
+            .unwrap()
+            .to_vec()
+            .unwrap();
         let illegal_path = "$..a";
 
         let args = ScalarFunctionArgs {
@@ -191,7 +194,10 @@ mod tests {
         assert!(err.is_err());
 
         // Test for nulls.
-        let json_bytes = jsonb::parse_value("{}".as_bytes()).unwrap().to_vec();
+        let json_bytes = jsonb::parse_value("{}".as_bytes())
+            .unwrap()
+            .to_vec()
+            .unwrap();
         let json = Arc::new(BinaryArray::from_iter_values(vec![json_bytes]));
         let null_json = Arc::new(NullArray::new(1));
 

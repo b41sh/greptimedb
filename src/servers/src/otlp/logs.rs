@@ -52,6 +52,7 @@ use crate::otlp::trace::attributes::OtlpAnyValue;
 use crate::otlp::utils::{bytes_to_hex_string, key_value_to_jsonb, resource_service_name};
 use crate::pipeline::run_pipeline;
 use crate::query_handler::PipelineHandlerRef;
+use crate::row_writer::encode_jsonb;
 
 pub const LOG_TABLE_NAME: &str = "opentelemetry_logs";
 const EVENT_NAME_COLUMN: &str = "event_name";
@@ -459,7 +460,7 @@ fn build_otlp_build_in_row(
     log_attr: &JsonbValue,
     service_name: Option<String>,
     parse_ctx: &ParseContext,
-) -> Row {
+) -> Result<Row> {
     let ts = if log.time_unix_nano != 0 {
         log.time_unix_nano
     } else {
@@ -489,7 +490,7 @@ fn build_otlp_build_in_row(
                 .map(|x| ValueData::StringValue(log_body_to_string(x))),
         },
         GreptimeValue {
-            value_data: Some(ValueData::BinaryValue(log_attr.to_vec())),
+            value_data: Some(ValueData::BinaryValue(encode_jsonb(log_attr)?)),
         },
         GreptimeValue {
             value_data: Some(ValueData::I32Value(log.flags as i32)),
@@ -508,13 +509,17 @@ fn build_otlp_build_in_row(
             value_data: parse_ctx.scope_version.clone().map(ValueData::StringValue),
         },
         GreptimeValue {
-            value_data: Some(ValueData::BinaryValue(parse_ctx.scope_attrs.to_vec())),
+            value_data: Some(ValueData::BinaryValue(encode_jsonb(
+                &parse_ctx.scope_attrs,
+            )?)),
         },
         GreptimeValue {
             value_data: Some(ValueData::StringValue(parse_ctx.scope_url.clone())),
         },
         GreptimeValue {
-            value_data: Some(ValueData::BinaryValue(parse_ctx.resource_attr.to_vec())),
+            value_data: Some(ValueData::BinaryValue(encode_jsonb(
+                &parse_ctx.resource_attr,
+            )?)),
         },
         GreptimeValue {
             value_data: Some(ValueData::StringValue(parse_ctx.resource_url.clone())),
@@ -533,7 +538,7 @@ fn build_otlp_build_in_row(
             },
         ]);
     }
-    Row { values: row }
+    Ok(Row { values: row })
 }
 
 /// Reads a `service_name` value the request asked to extract from `attrs`, with
@@ -1191,7 +1196,7 @@ fn parse_log(log_records: Vec<LogRecord>, parse_ctx: &mut ParseContext) -> Resul
         } else {
             None
         };
-        let mut row = build_otlp_build_in_row(log, &log_attr, service_name, parse_ctx);
+        let mut row = build_otlp_build_in_row(log, &log_attr, service_name, parse_ctx)?;
 
         let log_values = extract_field_from_attr_and_combine_schema(
             &parse_ctx.select_info,

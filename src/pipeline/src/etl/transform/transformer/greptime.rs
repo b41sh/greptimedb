@@ -824,8 +824,7 @@ fn resolve_value(
                     schema_info,
                 )?;
 
-                let value = vrl_value_to_jsonb_value(&value);
-                ValueData::BinaryValue(value.to_vec())
+                ValueData::BinaryValue(vrl_value_to_jsonb_bytes(&value)?)
             };
             Some(value)
         }
@@ -838,6 +837,17 @@ fn resolve_value(
         row.push(value);
     }
     Ok(())
+}
+
+/// Encodes a VRL value as JSONB bytes. Fails only for values beyond JSONB's
+/// size or nesting limits.
+fn vrl_value_to_jsonb_bytes(value: &VrlValue) -> Result<Vec<u8>> {
+    vrl_value_to_jsonb_value(value).to_vec().map_err(|e| {
+        CoerceIncompatibleTypesSnafu {
+            msg: format!("failed to encode value as JSONB: {e}"),
+        }
+        .build()
+    })
 }
 
 fn vrl_value_to_jsonb_value<'a>(value: &'a VrlValue) -> jsonb::Value<'a> {
